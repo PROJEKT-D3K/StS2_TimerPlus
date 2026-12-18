@@ -2,7 +2,6 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Runs;
 using timertest.Config;
-using timertest.timertestCode.Game;
 using timertest.timertestCode.Timing;
 
 namespace timertest.timertestCode.UI;
@@ -19,7 +18,7 @@ public static class RunHistoryPanel
 
     private static bool _missingContainerLogged;
 
-    public static void Attach(NRunHistory screen, RunHistory history)
+    public static void Attach(NRunHistory screen, RunHistory history, RunTimingRecord? record)
     {
         try
         {
@@ -49,7 +48,6 @@ public static class RunHistoryPanel
                 return;
             }
 
-            RunTimingRecord? record = TimerService.Instance.LoadHistoryRecord(history.StartTime);
             Control panel = BuildPanel(record, showNormal, showElite, showBoss, TimerConfig.HistoryShowHundredths);
             RemoveExisting(container);
             container.AddChild(panel);

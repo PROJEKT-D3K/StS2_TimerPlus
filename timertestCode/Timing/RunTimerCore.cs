@@ -74,7 +74,7 @@ public sealed class RunTimerCore
 
         foreach (FloorRecord floor in snapshot.Floors)
         {
-            if (floor == null || !FloorCategoryInfo.IsCombat(floor.Category) || floor.DurationMicros < 0)
+            if (!IsValidFloorRecord(floor))
             {
                 continue;
             }
@@ -222,7 +222,7 @@ public sealed class RunTimerCore
 
     private void CloseCurrentFloor()
     {
-        if (_hasFloor && _currentFloorTracked && FloorCategoryInfo.IsCombat(_floorCategory))
+        if (_hasFloor && _currentFloorTracked)
         {
             _floors.Add(new FloorRecord
             {
@@ -253,6 +253,14 @@ public sealed class RunTimerCore
         IsActive = false;
         IsPaused = false;
         StartedWithMod = false;
+    }
+
+    private static bool IsValidFloorRecord(FloorRecord? floor)
+    {
+        return floor != null
+               && floor.FloorOrdinal > 0
+               && Enum.IsDefined(floor.Category)
+               && floor.DurationMicros >= 0;
     }
 
     private static FloorRecord CopyFloor(FloorRecord floor)

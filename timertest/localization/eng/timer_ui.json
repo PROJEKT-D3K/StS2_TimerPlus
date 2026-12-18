@@ -4,6 +4,8 @@
   "HISTORY_TITLE": "Floor Timing",
   "HISTORY_NO_DATA": "No floor timing data was recorded for this run.",
   "HISTORY_NO_FLOORS": "No combat floors were recorded for this run.",
+  "HOVER_FLOOR_TIME": "Floor time: {Time}",
+  "HOVER_FLOOR_TIME_MISSING": "Floor time: not recorded",
   "COLUMN_CATEGORY": "Floor Type",
   "COLUMN_MAX": "Longest",
   "COLUMN_MIN": "Shortest",

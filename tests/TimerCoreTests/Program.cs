@@ -62,7 +62,7 @@ Test("New run counts total and floor time and freezes while paused", () =>
     Equal(5_000_000L, core.CurrentFloorMicros, "floor after resume");
 });
 
-Test("Floor changes finalize only combat categories", () =>
+Test("Floor changes finalize every tracked category", () =>
 {
     RunTimerCore core = new();
     core.StartNewRun(0);
@@ -72,22 +72,25 @@ Test("Floor changes finalize only combat categories", () =>
     core.Advance(4_000_000, paused: false);
     core.BeginFloor(3, FloorCategory.None, 4_250_000); // elite = 0.75s
     core.Advance(5_000_000, paused: false);
-    core.BeginFloor(4, FloorCategory.Boss, 5_000_000); // event/non-combat is not recorded
+    core.BeginFloor(4, FloorCategory.Boss, 5_000_000); // non-combat = 0.75s
     core.Advance(7_000_000, paused: false);
 
     RunTimingRecord record = core.FinishRun(7_000_000, 123456);
     Equal(123456L, record.StartTime, "record start time");
     Equal(7_000_000L, record.TotalMicros, "record total");
     True(record.Floors != null, "record floors");
-    Equal(3, record.Floors!.Count, "combat floor count");
+    Equal(4, record.Floors!.Count, "all tracked floor count");
     Equal(FloorCategory.Normal, record.Floors[0].Category, "first category");
     Equal(2_500_000L, record.Floors[0].DurationMicros, "normal duration");
     Equal(FloorCategory.Elite, record.Floors[1].Category, "second category");
     Equal(750_000L, record.Floors[1].DurationMicros, "elite duration");
-    Equal(FloorCategory.Boss, record.Floors[2].Category, "third category");
-    Equal(2_000_000L, record.Floors[2].DurationMicros, "boss duration");
+    Equal(FloorCategory.None, record.Floors[2].Category, "non-combat category");
+    Equal(3, record.Floors[2].FloorOrdinal, "non-combat ordinal");
+    Equal(750_000L, record.Floors[2].DurationMicros, "non-combat duration");
+    Equal(FloorCategory.Boss, record.Floors[3].Category, "fourth category");
+    Equal(2_000_000L, record.Floors[3].DurationMicros, "boss duration");
     True(!core.HasFloor, "finished core closes the current floor");
-    Equal(3, core.CompletedFloors.Count, "finished core keeps completed floors for the record");
+    Equal(4, core.CompletedFloors.Count, "finished core keeps completed floors for the record");
 });
 
 Test("Duplicate floor start is ignored and does not reset time", () =>
@@ -112,10 +115,70 @@ Test("Event-to-combat subroom does not split the floor", () =>
     core.BeginFloor(2, FloorCategory.Normal, 2_000_000); // real next map point
     core.Advance(3_000_000, paused: false);
     RunTimingRecord record = core.FinishRun(3_000_000, 43);
-    Equal(1, record.Floors!.Count, "event floor excluded");
-    Equal(2, record.Floors[0].FloorOrdinal, "only next floor recorded");
-    Equal(1_000_000L, record.Floors[0].DurationMicros, "normal floor duration");
+    Equal(2, record.Floors!.Count, "event and next floor recorded");
+    Equal(1, record.Floors[0].FloorOrdinal, "event floor ordinal");
+    Equal(FloorCategory.None, record.Floors[0].Category, "event floor category");
+    Equal(2_000_000L, record.Floors[0].DurationMicros, "event floor duration");
+    Equal(2, record.Floors[1].FloorOrdinal, "next floor ordinal");
+    Equal(1_000_000L, record.Floors[1].DurationMicros, "normal floor duration");
     Equal(3_000_000L, record.TotalMicros, "total includes event floor");
+});
+
+Test("Restore keeps non-combat floors and drops invalid records", () =>
+{
+    ActiveRunSnapshot snapshot = new()
+    {
+        TotalMicros = 20_000_000,
+        FloorMicros = 1_000_000,
+        HasFloor = true,
+        FloorOrdinal = 4,
+        FloorCategory = FloorCategory.None,
+        CurrentFloorTracked = true,
+        Floors = new List<FloorRecord>
+        {
+            new() { FloorOrdinal = 1, Category = FloorCategory.Normal, DurationMicros = 1_000_000 },
+            new() { FloorOrdinal = 2, Category = FloorCategory.None, DurationMicros = 2_000_000 },
+            new() { FloorOrdinal = 3, Category = (FloorCategory)99, DurationMicros = 3_000_000 },
+            new() { FloorOrdinal = 0, Category = FloorCategory.Normal, DurationMicros = 4_000_000 },
+            new() { FloorOrdinal = 4, Category = FloorCategory.Elite, DurationMicros = -1 },
+        },
+    };
+
+    RunTimerCore restored = new();
+    restored.RestoreRun(snapshot, 0, paused: false);
+    Equal(2, restored.CompletedFloors.Count, "only valid completed floors are restored");
+    Equal(FloorCategory.None, restored.CompletedFloors[1].Category, "non-combat record retained");
+    Equal(2_000_000L, restored.CompletedFloors[1].DurationMicros, "non-combat duration retained");
+
+    restored.ReconcileRestoredFloor(4, FloorCategory.None, 0);
+    Equal(1_000_000L, restored.CurrentFloorMicros, "matching non-combat floor keeps elapsed time");
+    restored.Advance(500_000, paused: false);
+    RunTimingRecord record = restored.FinishRun(500_000, 77);
+    Equal(3, record.Floors!.Count, "restored non-combat current floor is finalized");
+    Equal(FloorCategory.None, record.Floors[2].Category, "final non-combat category");
+    Equal(1_500_000L, record.Floors[2].DurationMicros, "final non-combat duration");
+});
+
+Test("Floor timing index resolves recorded ordinals and ignores invalid entries", () =>
+{
+    List<FloorRecord> floors = new()
+    {
+        new FloorRecord { FloorOrdinal = 1, Category = FloorCategory.Normal, DurationMicros = 1_000_000 },
+        new FloorRecord { FloorOrdinal = 2, Category = FloorCategory.None, DurationMicros = 2_000_000 },
+        new FloorRecord { FloorOrdinal = 2, Category = FloorCategory.Elite, DurationMicros = 9_000_000 },
+        new FloorRecord { FloorOrdinal = 3, Category = FloorCategory.Normal, DurationMicros = -1 },
+        new FloorRecord { FloorOrdinal = 0, Category = FloorCategory.Boss, DurationMicros = 4_000_000 },
+        new FloorRecord { FloorOrdinal = 4, Category = (FloorCategory)42, DurationMicros = 5_000_000 },
+    };
+
+    FloorTimingIndex index = FloorTimingIndex.Build(floors);
+    Equal(2, index.Count, "valid unique ordinals");
+    True(index.TryGetDurationMicros(1, out long normal) && normal == 1_000_000L, "normal floor lookup");
+    True(index.TryGetDurationMicros(2, out long nonCombat) && nonCombat == 2_000_000L, "first valid duplicate wins");
+    True(!index.TryGetDurationMicros(3, out _), "negative duration ignored");
+    True(!index.TryGetDurationMicros(4, out _), "undefined category ignored");
+    True(!index.TryGetDurationMicros(5, out _), "missing floor is reported");
+    Equal(0, FloorTimingIndex.Build(null).Count, "null list yields empty index");
 });
 
 Test("Active snapshot round-trips through JSON and resumes paused state", () =>

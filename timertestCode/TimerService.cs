@@ -227,8 +227,8 @@ public sealed class TimerService
             }
 
             RunTimingHistoryStore.Save(directory, record);
-            int combatFloors = record.Floors?.Count ?? 0;
-            MainFile.Logger.Info($"Saved floor timing for run {record.StartTime}: {combatFloors} combat floor(s), " +
+            int recordedFloors = record.Floors?.Count ?? 0;
+            MainFile.Logger.Info($"Saved floor timing for run {record.StartTime}: {recordedFloors} floor(s), " +
                                  $"{DurationFormatter.FormatDuration(record.TotalMicros, showHundredths: false)} total.");
         }
         catch (Exception ex)

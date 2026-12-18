@@ -12,10 +12,18 @@ public enum HudPosition
     BottomRight,
 }
 
+public enum TimerDisplayMode
+{
+    FloatingHud,
+    NativeTopBar,
+}
+
 public class TimerConfig : SimpleModConfig
 {
     [ConfigSection("Hud")]
     public static bool EnableHud { get; set; } = true;
+
+    public static TimerDisplayMode DisplayMode { get; set; } = TimerDisplayMode.FloatingHud;
 
     public static bool ShowFloorTimer { get; set; } = true;
 
@@ -37,6 +45,8 @@ public class TimerConfig : SimpleModConfig
     public static bool HistoryEnabled { get; set; } = true;
 
     public static bool HistoryShowHundredths { get; set; } = true;
+
+    public static bool HistoryShowFloorTimeOnHover { get; set; } = true;
 
     public static bool HistoryShowNormal { get; set; } = true;
 

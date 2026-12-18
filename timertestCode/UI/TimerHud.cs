@@ -103,11 +103,12 @@ public partial class TimerHud : CanvasLayer
             TimerConfig.HudScale,
             TimerConfig.HudOpacity);
 
+        bool floatingMode = TimerConfig.DisplayMode == TimerDisplayMode.FloatingHud;
         TimerViewState view = TimerService.Instance.GetView();
-        bool floorVisible = config.EnableHud && view.IsActive && config.ShowFloor
+        bool floorVisible = floatingMode && config.EnableHud && view.IsActive && config.ShowFloor
                             && (config.ShowFloorOnNonCombat
                                 || (view.HasFloor && view.FloorCategory != FloorCategory.None));
-        bool runVisible = config.EnableHud && view.IsActive && config.ShowRun;
+        bool runVisible = floatingMode && config.EnableHud && view.IsActive && config.ShowRun;
         bool panelVisible = floorVisible || runVisible;
 
         _panel.Visible = panelVisible;
