@@ -1,9 +1,9 @@
 {
     "id":  "timertest",
-    "name":  "timertest",
+    "name":  "Floor Timer",
     "author":  "PROJEKT.D3K",
-    "description":  "Slay the Spire 2 content mod created from a template for use with BaseLib",
-    "version":  "v0.0.0",
+    "description":  "Shows current-floor and run timers with hundredths, and records per-run floor timing statistics by combat floor type.",
+    "version":  "v0.1.0",
     "min_game_version":  "0.111.1",
     "has_pck":  true,
     "has_dll":  true,

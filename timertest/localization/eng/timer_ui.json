@@ -1,0 +1,15 @@
+{
+  "FLOOR_LABEL": "Floor",
+  "RUN_LABEL": "Run",
+  "HISTORY_TITLE": "Floor Timing",
+  "HISTORY_NO_DATA": "No floor timing data was recorded for this run.",
+  "HISTORY_NO_FLOORS": "No combat floors were recorded for this run.",
+  "COLUMN_CATEGORY": "Floor Type",
+  "COLUMN_MAX": "Longest",
+  "COLUMN_MIN": "Shortest",
+  "COLUMN_AVERAGE": "Average",
+  "COLUMN_SAMPLES": "Floors",
+  "CATEGORY_NORMAL": "Normal Combat",
+  "CATEGORY_ELITE": "Elite",
+  "CATEGORY_BOSS": "Boss"
+}

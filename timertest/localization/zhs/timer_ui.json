@@ -1,0 +1,15 @@
+{
+  "FLOOR_LABEL": "本层",
+  "RUN_LABEL": "本局",
+  "HISTORY_TITLE": "楼层用时",
+  "HISTORY_NO_DATA": "本局没有记录楼层计时数据。",
+  "HISTORY_NO_FLOORS": "本局没有可统计的战斗楼层。",
+  "COLUMN_CATEGORY": "楼层类型",
+  "COLUMN_MAX": "最长",
+  "COLUMN_MIN": "最短",
+  "COLUMN_AVERAGE": "平均",
+  "COLUMN_SAMPLES": "层数",
+  "CATEGORY_NORMAL": "普通战斗",
+  "CATEGORY_ELITE": "精英",
+  "CATEGORY_BOSS": "首领"
+}

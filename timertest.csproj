@@ -48,6 +48,8 @@
         <Compile Remove="shaders/**" />
         <Compile Remove="images/**" />
         <EmbeddedResource Remove="timertest/**" />
+        <Compile Remove="tests/**" />
+        <EmbeddedResource Remove="tests/**" />
         <EmbeddedResource Remove="materials/**" />
         <EmbeddedResource Remove="shaders/**" />
         <EmbeddedResource Remove="images/**" />

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\timertestCode\Timing\FloorCategory.cs" Link="Timing\FloorCategory.cs" />
+    <Compile Include="..\..\timertestCode\Timing\FloorStats.cs" Link="Timing\FloorStats.cs" />
+    <Compile Include="..\..\timertestCode\Timing\DurationFormatter.cs" Link="Timing\DurationFormatter.cs" />
+    <Compile Include="..\..\timertestCode\Timing\TimingDtos.cs" Link="Timing\TimingDtos.cs" />
+    <Compile Include="..\..\timertestCode\Timing\TimingJson.cs" Link="Timing\TimingJson.cs" />
+    <Compile Include="..\..\timertestCode\Timing\RunTimerCore.cs" Link="Timing\RunTimerCore.cs" />
+    <Compile Include="..\..\timertestCode\Persistence\RunTimingHistoryStore.cs" Link="Persistence\RunTimingHistoryStore.cs" />
+  </ItemGroup>
+</Project>
