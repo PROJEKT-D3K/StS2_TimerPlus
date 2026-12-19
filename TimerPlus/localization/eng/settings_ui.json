@@ -16,6 +16,7 @@
   "TIMERTEST-HUD_POSITION.BottomLeft": "Bottom left",
   "TIMERTEST-HUD_POSITION.BottomCenter": "Bottom center",
   "TIMERTEST-HUD_POSITION.BottomRight": "Bottom right",
+  "TIMERTEST-HUD_POSITION.Custom": "Custom (drag the overlay)",
   "TIMERTEST-HUD_SCALE.title": "Overlay scale",
   "TIMERTEST-HUD_OPACITY.title": "Overlay opacity",
   "TIMERTEST-HISTORY.title": "Run history statistics",

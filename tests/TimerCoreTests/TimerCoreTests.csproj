@@ -16,6 +16,7 @@
     <Compile Include="..\..\timertestCode\Timing\TimingDtos.cs" Link="Timing\TimingDtos.cs" />
     <Compile Include="..\..\timertestCode\Timing\TimingJson.cs" Link="Timing\TimingJson.cs" />
     <Compile Include="..\..\timertestCode\Timing\RunTimerCore.cs" Link="Timing\RunTimerCore.cs" />
+    <Compile Include="..\..\timertestCode\UI\HudLayoutMath.cs" Link="UI\HudLayoutMath.cs" />
     <Compile Include="..\..\timertestCode\Persistence\RunTimingHistoryStore.cs" Link="Persistence\RunTimingHistoryStore.cs" />
   </ItemGroup>
 </Project>

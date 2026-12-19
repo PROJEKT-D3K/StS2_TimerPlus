@@ -16,6 +16,7 @@
   "TIMERTEST-HUD_POSITION.BottomLeft": "左下",
   "TIMERTEST-HUD_POSITION.BottomCenter": "底部居中",
   "TIMERTEST-HUD_POSITION.BottomRight": "右下",
+  "TIMERTEST-HUD_POSITION.Custom": "自定义",
   "TIMERTEST-HUD_SCALE.title": "悬浮窗缩放",
   "TIMERTEST-HUD_OPACITY.title": "悬浮窗不透明度",
   "TIMERTEST-HISTORY.title": "历史统计",

@@ -10,6 +10,7 @@ public enum HudPosition
     BottomLeft,
     BottomCenter,
     BottomRight,
+    Custom,
 }
 
 public enum TimerDisplayMode
@@ -37,6 +38,12 @@ public class TimerConfig : SimpleModConfig
 
     [ConfigSlider(0.75, 1.75, 0.05, Format = "{0:0.00}")]
     public static double HudScale { get; set; } = 1.0;
+
+    [ConfigHideInUI]
+    public static double HudCustomX { get; set; } = 0.0;
+
+    [ConfigHideInUI]
+    public static double HudCustomY { get; set; } = 0.0;
 
     [ConfigSlider(0.3, 1.0, 0.05, Format = "{0:0.00}")]
     public static double HudOpacity { get; set; } = 0.9;

@@ -1,5 +1,6 @@
 using timertest.timertestCode.Persistence;
 using timertest.timertestCode.Timing;
+using timertest.timertestCode.UI;
 
 int passed = 0;
 List<string> failures = new();
@@ -32,6 +33,14 @@ void True(bool condition, string what)
     if (!condition)
     {
         throw new Exception(what);
+    }
+}
+
+void Near(float expected, float actual, string what, float epsilon = 0.001f)
+{
+    if (Math.Abs(expected - actual) > epsilon)
+    {
+        throw new Exception($"{what}: expected {expected}, got {actual}");
     }
 }
 
@@ -379,6 +388,143 @@ Test("Extended save is skipped when a loadable BaseLib gameplay mod is present",
         threw = true;
     }
     True(threw, "null mod list is rejected");
+});
+
+Test("HUD position normalization round-trips and clamps to the viewport", () =>
+{
+    HudPoint clamped = HudLayoutMath.ClampPosition(-100f, 2_000f, 1_920f, 1_080f, 396f, 120f);
+    Near(8f, clamped.X, "clamp left edge to margin");
+    Near(952f, clamped.Y, "clamp bottom edge to viewport minus scaled height and margin");
+
+    HudPoint normalized = HudLayoutMath.Normalize(500f, 400f, 1_920f, 1_080f, 330f, 90f);
+    Near((500f - 8f) / (1_920f - 330f - 16f), normalized.X, "normalized X");
+    Near((400f - 8f) / (1_080f - 90f - 16f), normalized.Y, "normalized Y");
+    HudPoint restored = HudLayoutMath.Denormalize(normalized.X, normalized.Y, 1_920f, 1_080f, 330f, 90f);
+    Near(500f, restored.X, "denormalized X");
+    Near(400f, restored.Y, "denormalized Y");
+
+    HudPoint topLeft = HudLayoutMath.Denormalize(-2f, -1f, 1_920f, 1_080f, 330f, 90f);
+    Near(8f, topLeft.X, "negative anchor clamps to left margin");
+    Near(8f, topLeft.Y, "negative anchor clamps to top margin");
+    HudPoint bottomRight = HudLayoutMath.Denormalize(3f, 2f, 1_920f, 1_080f, 330f, 90f);
+    Near(1_582f, bottomRight.X, "anchor above one clamps to right limit");
+    Near(982f, bottomRight.Y, "anchor above one clamps to bottom limit");
+
+    HudPoint tiny = HudLayoutMath.Normalize(50f, 50f, 300f, 70f, 330f, 90f);
+    Near(0f, tiny.X, "no horizontal span normalizes to zero");
+    Near(0f, tiny.Y, "no vertical span normalizes to zero");
+    HudPoint tinyPosition = HudLayoutMath.Denormalize(0.5f, 0.5f, 300f, 70f, 330f, 90f);
+    Near(8f, tinyPosition.X, "oversized overlay stays at left margin");
+    Near(8f, tinyPosition.Y, "oversized overlay stays at top margin");
+
+    HudPoint normalizedAgain = HudLayoutMath.Normalize(bottomRight.X, bottomRight.Y, 1_920f, 1_080f, 330f, 90f);
+    Near(1f, normalizedAgain.X, "right limit normalizes to one");
+    Near(1f, normalizedAgain.Y, "bottom limit normalizes to one");
+});
+
+Test("HUD hit test separates interior drag from border resize zones", () =>
+{
+    Equal(HudDragMode.Move, HudLayoutMath.HitTest(165f, 45f, 330f, 90f, 8f), "interior drags");
+    Equal(HudDragMode.ResizeLeft, HudLayoutMath.HitTest(2f, 45f, 330f, 90f, 8f), "left edge");
+    Equal(HudDragMode.ResizeRight, HudLayoutMath.HitTest(328f, 45f, 330f, 90f, 8f), "right edge");
+    Equal(HudDragMode.ResizeTop, HudLayoutMath.HitTest(165f, 2f, 330f, 90f, 8f), "top edge");
+    Equal(HudDragMode.ResizeBottom, HudLayoutMath.HitTest(165f, 88f, 330f, 90f, 8f), "bottom edge");
+    Equal(HudDragMode.ResizeTopLeft, HudLayoutMath.HitTest(2f, 2f, 330f, 90f, 8f), "top-left corner");
+    Equal(HudDragMode.ResizeTopRight, HudLayoutMath.HitTest(328f, 2f, 330f, 90f, 8f), "top-right corner");
+    Equal(HudDragMode.ResizeBottomLeft, HudLayoutMath.HitTest(2f, 88f, 330f, 90f, 8f), "bottom-left corner");
+    Equal(HudDragMode.ResizeBottomRight, HudLayoutMath.HitTest(328f, 88f, 330f, 90f, 8f), "bottom-right corner");
+    Equal(HudDragMode.None, HudLayoutMath.HitTest(-1f, 10f, 330f, 90f, 8f), "outside is ignored");
+    Equal(HudDragMode.ResizeLeft, HudLayoutMath.HitTest(9f, 45f, 330f, 90f, 8f / 0.75f), "min scale hit zone grows in local units");
+    Equal(HudDragMode.Move, HudLayoutMath.HitTest(6f, 45f, 330f, 90f, 8f / 1.75f), "max scale hit zone shrinks in local units");
+    Equal(HudDragMode.ResizeTopLeft, HudLayoutMath.HitTest(10f, 10f, 30f, 30f, 100f), "oversized hit thickness is capped");
+});
+
+Test("HUD move clamps translation to the viewport", () =>
+{
+    HudPoint moved = HudLayoutMath.Move(100f, 100f, 50f, -20f, 1_920f, 1_080f, 330f, 90f);
+    Near(150f, moved.X, "move X");
+    Near(80f, moved.Y, "move Y");
+
+    HudPoint topLeft = HudLayoutMath.Move(100f, 100f, -1_000f, -1_000f, 1_920f, 1_080f, 330f, 90f);
+    Near(8f, topLeft.X, "move clamps left");
+    Near(8f, topLeft.Y, "move clamps top");
+
+    HudPoint bottomRight = HudLayoutMath.Move(100f, 100f, 5_000f, 5_000f, 1_920f, 1_080f, 330f, 90f);
+    Near(1_582f, bottomRight.X, "move clamps right");
+    Near(982f, bottomRight.Y, "move clamps bottom");
+});
+
+Test("HUD resize scales uniformly and anchors the opposite edge or corner", () =>
+{
+    HudResizeResult zoom = HudLayoutMath.Resize(
+        HudDragMode.ResizeRight, 1f, 100f, 200f, 330f, 100f, 33f, 0f, 1_920f, 1_080f);
+    Near(1.1f, zoom.Scale, "right edge scale");
+    Near(100f, zoom.X, "right edge keeps left anchor");
+    Near(200f, zoom.Y, "right edge keeps Y");
+
+    HudResizeResult left = HudLayoutMath.Resize(
+        HudDragMode.ResizeLeft, 1f, 100f, 200f, 330f, 100f, -33f, 0f, 1_920f, 1_080f);
+    Near(1.1f, left.Scale, "left edge scale");
+    Near(67f, left.X, "left edge keeps right anchor");
+    Near(200f, left.Y, "left edge keeps Y");
+
+    HudResizeResult top = HudLayoutMath.Resize(
+        HudDragMode.ResizeTop, 1f, 100f, 200f, 330f, 100f, 0f, -10f, 1_920f, 1_080f);
+    Near(1.1f, top.Scale, "top edge scale");
+    Near(100f, top.X, "top edge keeps X");
+    Near(190f, top.Y, "top edge keeps bottom anchor");
+
+    HudResizeResult bottom = HudLayoutMath.Resize(
+        HudDragMode.ResizeBottom, 1f, 100f, 200f, 330f, 100f, 0f, 10f, 1_920f, 1_080f);
+    Near(1.1f, bottom.Scale, "bottom edge scale");
+    Near(100f, bottom.X, "bottom edge keeps X");
+    Near(200f, bottom.Y, "bottom edge keeps top anchor");
+
+    HudResizeResult corner = HudLayoutMath.Resize(
+        HudDragMode.ResizeTopLeft, 1f, 100f, 200f, 330f, 100f, -33f, -10f, 1_920f, 1_080f);
+    Near(1.1f, corner.Scale, "corner scale");
+    Near(67f, corner.X, "corner keeps right anchor");
+    Near(190f, corner.Y, "corner keeps bottom anchor");
+
+    HudResizeResult dominant = HudLayoutMath.Resize(
+        HudDragMode.ResizeBottomRight, 1f, 100f, 200f, 330f, 100f, 33f, 100f, 1_920f, 1_080f);
+    Near(1.75f, dominant.Scale, "corner uses dominant axis and clamps at max scale");
+    Near(100f, dominant.X, "max scale keeps left anchor");
+    Near(200f, dominant.Y, "max scale keeps top anchor");
+
+    HudResizeResult min = HudLayoutMath.Resize(
+        HudDragMode.ResizeTopLeft, 1f, 100f, 200f, 330f, 100f, 1_000f, 1_000f, 1_920f, 1_080f);
+    Near(0.75f, min.Scale, "resize clamps at min scale");
+    Near(182.5f, min.X, "min scale keeps right anchor");
+    Near(225f, min.Y, "min scale keeps bottom anchor");
+
+    HudResizeResult nearViewport = HudLayoutMath.Resize(
+        HudDragMode.ResizeBottomRight, 1f, 400f, 100f, 330f, 100f, 300f, 0f, 800f, 600f);
+    Near(1.75f, nearViewport.Scale, "resize clamps at max scale near viewport edge");
+    Near(800f - 330f * 1.75f - 8f, nearViewport.X, "resize position clamps to right margin");
+    Near(100f, nearViewport.Y, "resize keeps top within viewport");
+
+    bool threw = false;
+    try
+    {
+        HudLayoutMath.Resize(HudDragMode.Move, 1f, 0f, 0f, 330f, 100f, 10f, 0f, 1_920f, 1_080f);
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        threw = true;
+    }
+    True(threw, "non-resize mode is rejected");
+
+    threw = false;
+    try
+    {
+        HudLayoutMath.Resize(HudDragMode.ResizeRight, 1f, 0f, 0f, 0f, 100f, 10f, 0f, 1_920f, 1_080f);
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        threw = true;
+    }
+    True(threw, "non-positive logical width is rejected");
 });
 
 static void TryDeleteDirectory(string directory)
