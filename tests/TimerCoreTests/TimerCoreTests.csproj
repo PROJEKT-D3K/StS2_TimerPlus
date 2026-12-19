@@ -12,6 +12,7 @@
     <Compile Include="..\..\timertestCode\Timing\FloorStats.cs" Link="Timing\FloorStats.cs" />
     <Compile Include="..\..\timertestCode\Timing\FloorTimingIndex.cs" Link="Timing\FloorTimingIndex.cs" />
     <Compile Include="..\..\timertestCode\Timing\DurationFormatter.cs" Link="Timing\DurationFormatter.cs" />
+    <Compile Include="..\..\timertestCode\Timing\MultiplayerCompatibility.cs" Link="Timing\MultiplayerCompatibility.cs" />
     <Compile Include="..\..\timertestCode\Timing\TimingDtos.cs" Link="Timing\TimingDtos.cs" />
     <Compile Include="..\..\timertestCode\Timing\TimingJson.cs" Link="Timing\TimingJson.cs" />
     <Compile Include="..\..\timertestCode\Timing\RunTimerCore.cs" Link="Timing\RunTimerCore.cs" />

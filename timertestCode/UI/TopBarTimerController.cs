@@ -70,7 +70,7 @@ public partial class TopBarTimerController : Node
         return active != null
                && GodotObject.IsInstanceValid(active)
                && ReferenceEquals(active._nativeTimer, timer)
-               && IsTakeoverRequested;
+               && active._isTakeoverActive;
     }
 
     public override void _Ready()
@@ -107,11 +107,11 @@ public partial class TopBarTimerController : Node
         {
             MainFile.Logger.Error($"Top bar floor timer update failed: {ex}");
             SetProcess(false);
-            RestoreNativeTimer();
             if (ReferenceEquals(_active, this))
             {
                 _active = null;
             }
+            RestoreNativeTimer();
         }
     }
 
@@ -122,6 +122,7 @@ public partial class TopBarTimerController : Node
             _active = null;
         }
 
+        _isTakeoverActive = false;
         if (_widget != null && GodotObject.IsInstanceValid(_widget))
         {
             _widget.QueueFree();
@@ -187,7 +188,8 @@ public partial class TopBarTimerController : Node
 
     private void UpdateTopBar()
     {
-        bool takeover = IsTakeoverRequested;
+        TimerViewState view = TimerService.Instance.GetView();
+        bool takeover = IsTakeoverRequested && view.IsActive;
         if (takeover != _isTakeoverActive)
         {
             _isTakeoverActive = takeover;
@@ -208,7 +210,6 @@ public partial class TopBarTimerController : Node
         }
 
         _nativeTimer.Visible = false;
-        TimerViewState view = TimerService.Instance.GetView();
         bool floorVisible = view.IsActive
                             && TimerConfig.ShowFloorTimer
                             && (TimerConfig.ShowFloorOnNonCombat
@@ -260,6 +261,7 @@ public partial class TopBarTimerController : Node
 
     private void RestoreNativeTimer()
     {
+        _isTakeoverActive = false;
         try
         {
             _nativeTimer.RefreshVisibility();

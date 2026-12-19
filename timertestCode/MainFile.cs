@@ -21,7 +21,15 @@ public partial class MainFile : Node
     {
         ModConfigRegistry.Register(ModId, new TimerConfig());
         CustomLocTableManager.Register("timer_ui");
-        TimerService.Instance.RegisterSaveData();
+        if (TimerService.ShouldRegisterExtendedSaveData())
+        {
+            TimerService.Instance.RegisterSaveData();
+        }
+        else
+        {
+            Logger.Info("Skipped active-run timer save data registration because a gameplay-affecting BaseLib mod is installed; " +
+                        "save-and-quit timing falls back to the native run total while multiplayer packets stay unchanged.");
+        }
         TimerService.Instance.AttachToRunEvents();
 
         Assembly assembly = Assembly.GetExecutingAssembly();

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BaseLib.Patches.Saves;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -51,7 +52,8 @@ public sealed class TimerService
     private RunState? _boundState;
     private RunState? _endedState;
     private bool _eligible;
-    private bool _multiplayerWarningLogged;
+    private bool _ineligibleWarningLogged;
+    private bool _multiplayerNoticeLogged;
     private bool _runEventsAttached;
 
     private TimerService(ITimerClock clock)
@@ -78,6 +80,35 @@ public sealed class TimerService
         }
     }
 
+    /// <summary>
+    /// BaseLib serializes registered extended run data into packets as soon as any
+    /// gameplay-affecting mod that depends on BaseLib is loaded. In that setup a peer
+    /// without TimerPlus could not parse our extra field, so keep the network format untouched.
+    /// Singleplayer with only non-gameplay mods keeps the existing save-and-quit restoration.
+    /// </summary>
+    public static bool ShouldRegisterExtendedSaveData()
+    {
+        try
+        {
+            IEnumerable<ModSaveImpact> impacts = ModManager.Mods.Select(CreateModSaveImpact);
+            return SaveCompatibilityPolicy.CanRegisterExtendedSaveData(impacts);
+        }
+        catch (Exception ex)
+        {
+            MainFile.Logger.Warn($"Could not inspect loaded mods; skipping active-run timer save data for network safety: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static ModSaveImpact CreateModSaveImpact(Mod mod)
+    {
+        ModManifest? manifest = mod.manifest;
+        bool mayLoad = mod.state is ModLoadState.None or ModLoadState.Loaded;
+        bool dependsOnBaseLib = manifest?.dependencies?.Any(
+            dependency => string.Equals(dependency.id, "BaseLib", StringComparison.OrdinalIgnoreCase)) == true;
+        return new ModSaveImpact(manifest?.affectsGameplay ?? true, dependsOnBaseLib, mayLoad);
+    }
+
     public void AttachToRunEvents()
     {
         if (_runEventsAttached)
@@ -94,10 +125,11 @@ public sealed class TimerService
         try
         {
             long now = _clock.NowMicros;
+            RunManager manager = RunManager.Instance;
             EnsureBound(state, now);
             if (_eligible && ReferenceEquals(_boundState, state) && _core.IsActive)
             {
-                _core.Advance(now, RunManager.Instance.IsPaused);
+                _core.Advance(now, IsTimerPaused(state, manager));
             }
         }
         catch (Exception ex)
@@ -170,7 +202,7 @@ public sealed class TimerService
                 return;
             }
 
-            _core.Advance(now, manager.IsPaused);
+            _core.Advance(now, IsTimerPaused(state, manager));
             _core.BeginFloor(state.TotalFloor + 1, FloorClassifier.Classify(initialRoomType), now);
         }
         catch (Exception ex)
@@ -208,7 +240,7 @@ public sealed class TimerService
                 return;
             }
 
-            _core.Advance(now, manager.IsPaused);
+            _core.Advance(now, IsTimerPaused(state, manager));
             RunTimingRecord record = _core.FinishRun(now, history.StartTime);
             _boundState = null;
             _endedState = state;
@@ -289,7 +321,7 @@ public sealed class TimerService
                 return null;
             }
 
-            _core.Advance(now, manager.IsPaused);
+            _core.Advance(now, IsTimerPaused(runState, manager));
             ActiveRunSnapshot snapshot = _core.CreateActiveSnapshot();
             return TimingJson.Serialize(snapshot);
         }
@@ -372,7 +404,12 @@ public sealed class TimerService
             return;
         }
 
-        _core.Advance(now, manager.IsPaused);
+        _core.Advance(now, IsTimerPaused(state, manager));
+    }
+
+    private static bool IsTimerPaused(RunState state, RunManager manager)
+    {
+        return TimerPausePolicy.ShouldFreeze(state.Players?.Count ?? 0, manager.IsPaused);
     }
 
     private void EnsureBound(RunState state, long now)
@@ -389,28 +426,35 @@ public sealed class TimerService
 
         _boundState = state;
         _pendingImports.Remove(state, out ActiveRunSnapshot? imported);
-        _eligible = state.Players != null && state.Players.Count == 1;
+        int playerCount = state.Players?.Count ?? 0;
+        _eligible = playerCount > 0;
 
         if (!_eligible)
         {
             _core.Deactivate();
-            if (!_multiplayerWarningLogged)
+            if (!_ineligibleWarningLogged)
             {
-                _multiplayerWarningLogged = true;
-                MainFile.Logger.Info("Floor timer is inactive in multiplayer runs.");
+                _ineligibleWarningLogged = true;
+                MainFile.Logger.Warn("Floor timer has no local players and is inactive for this run.");
             }
             return;
         }
 
+        if (playerCount > 1 && !_multiplayerNoticeLogged)
+        {
+            _multiplayerNoticeLogged = true;
+            MainFile.Logger.Info($"Floor timer runs locally for {playerCount} players in multiplayer; timings are not synchronized between players.");
+        }
+
         RunManager manager = RunManager.Instance;
-        bool paused = manager.IsPaused;
+        bool paused = IsTimerPaused(state, manager);
 
         if (imported != null)
         {
             _core.RestoreRun(imported, now, paused);
             _core.ReconcileRestoredFloor(state.TotalFloor, ClassifyStateFloor(state), now);
             MainFile.Logger.Info($"Restored floor timer for run at floor {state.TotalFloor} " +
-                                 $"({_core.CompletedFloors.Count} completed combat floors).");
+                                 $"({_core.CompletedFloors.Count} completed floors).");
             return;
         }
 

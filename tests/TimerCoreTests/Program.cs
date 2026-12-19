@@ -340,6 +340,47 @@ Test("History store round-trips and rejects corrupt or unsupported files", () =>
     }
 });
 
+Test("Pause policy freezes local time only in singleplayer", () =>
+{
+    True(TimerPausePolicy.ShouldFreeze(1, isPaused: true), "singleplayer pause freezes");
+    True(!TimerPausePolicy.ShouldFreeze(1, isPaused: false), "singleplayer resume counts");
+    True(!TimerPausePolicy.ShouldFreeze(2, isPaused: true), "multiplayer local pause does not freeze");
+    True(!TimerPausePolicy.ShouldFreeze(4, isPaused: true), "four-player local pause does not freeze");
+    True(!TimerPausePolicy.ShouldFreeze(2, isPaused: false), "multiplayer keeps counting");
+    True(!TimerPausePolicy.ShouldFreeze(0, isPaused: true), "empty player list never freezes");
+});
+
+Test("Extended save is skipped when a loadable BaseLib gameplay mod is present", () =>
+{
+    ModSaveImpact baseLib = new(AffectsGameplay: false, DependsOnBaseLib: false, MayLoad: true);
+    ModSaveImpact timerPlus = new(AffectsGameplay: false, DependsOnBaseLib: true, MayLoad: true);
+    ModSaveImpact gameplayWithBaseLib = new(AffectsGameplay: true, DependsOnBaseLib: true, MayLoad: true);
+    ModSaveImpact gameplayWithoutBaseLib = new(AffectsGameplay: true, DependsOnBaseLib: false, MayLoad: true);
+    ModSaveImpact pendingGameplayWithBaseLib = new(AffectsGameplay: true, DependsOnBaseLib: true, MayLoad: true);
+    ModSaveImpact disabledGameplayWithBaseLib = new(AffectsGameplay: true, DependsOnBaseLib: true, MayLoad: false);
+
+    True(SaveCompatibilityPolicy.CanRegisterExtendedSaveData(Array.Empty<ModSaveImpact>()), "no mods keeps extended save");
+    True(SaveCompatibilityPolicy.CanRegisterExtendedSaveData(new[] { baseLib, timerPlus }), "BaseLib and TimerPlus are non-gameplay");
+    True(SaveCompatibilityPolicy.CanRegisterExtendedSaveData(new[] { baseLib, timerPlus, gameplayWithoutBaseLib }),
+        "gameplay mod without a BaseLib dependency does not enable BaseLib packet fields");
+    True(SaveCompatibilityPolicy.CanRegisterExtendedSaveData(new[] { baseLib, timerPlus, disabledGameplayWithBaseLib }),
+        "disabled or unloaded gameplay mod does not block extended save");
+    True(!SaveCompatibilityPolicy.CanRegisterExtendedSaveData(new[] { baseLib, timerPlus, gameplayWithBaseLib }),
+        "gameplay mod depending on BaseLib skips extended save");
+    True(!SaveCompatibilityPolicy.CanRegisterExtendedSaveData(new[] { baseLib, timerPlus, pendingGameplayWithBaseLib }),
+        "pending gameplay mod that will load also skips extended save");
+    bool threw = false;
+    try
+    {
+        SaveCompatibilityPolicy.CanRegisterExtendedSaveData(null!);
+    }
+    catch (ArgumentNullException)
+    {
+        threw = true;
+    }
+    True(threw, "null mod list is rejected");
+});
+
 static void TryDeleteDirectory(string directory)
 {
     for (int attempt = 0; attempt < 5; attempt++)
