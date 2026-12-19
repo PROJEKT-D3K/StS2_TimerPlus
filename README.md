@@ -22,7 +22,7 @@ Slay the Spire 2 模组（游戏版本 `v0.111.1`，依赖 BaseLib `v3.4.10`）�
 
 需要先安装 [BaseLib 3.4.10](https://github.com/Alchyr/BaseLib-StS2/releases) 到游戏 `mods/BaseLib/`。
 
-将本模组构建产物复制到 `Slay the Spire 2/mods/timertest/`：
+将本模组构建产物复制到 `Slay the Spire 2/mods/TimerPlus/`：
 
 ```text
 mods/
@@ -30,10 +30,10 @@ mods/
 │  ├─ BaseLib.dll
 │  ├─ BaseLib.pck
 │  └─ BaseLib.json
-└─ timertest/
-   ├─ timertest.dll
-   ├─ timertest.pck
-   └─ timertest.json
+└─ TimerPlus/
+   ├─ TimerPlus.dll
+   ├─ TimerPlus.pck
+   └─ TimerPlus.json
 ```
 
 本模组会使用游戏原生的 modded 存档档案；首次加载前建议备份存档。
@@ -77,7 +77,7 @@ mods/
 本模组不修改原版 `.run` 历史文件，而是按存档档案写入本机侧载文件：
 
 ```text
-<user data>/steam/<steam id>/modded/profile<N>/timertest/history/<StartTime>.json
+<user data>/steam/<steam id>/modded/profile<N>/TimerPlus/history/<StartTime>.json
 ```
 
 - 旧对局或未启用历史统计时记录的局没有侧载数据。
@@ -97,9 +97,9 @@ mods/
 本地构建前需在 `Directory.Build.props` 配置 `GodotPath` 和 `Sts2Path`。
 
 ```powershell
-dotnet build timertest.sln
+dotnet build TimerPlus.sln
 dotnet run --project tests/TimerCoreTests/TimerCoreTests.csproj
-dotnet publish timertest.csproj -c Release
+dotnet publish TimerPlus.csproj -c Release
 ```
 
-`dotnet publish` 会导出 `timertest.pck` 并连同 `.dll`、`.json` 复制到游戏 `mods/timertest/`。测试工程不参与模组打包（`tests/` 已从 csproj 与 PCK 导出中排除）。
+`dotnet publish` 会导出 `TimerPlus.pck` 并连同 `.dll`、`.json` 复制到游戏 `mods/TimerPlus/`。测试工程不参与模组打包（`tests/` 已从 csproj 与 PCK 导出中排除）。

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsajs0g1alkeb"
-path="res://.godot/imported/power.png-4cf2231e0c144247a465e159121e0442.ctex"
+uid="uid://b442ailovrc7i"
+path="res://.godot/imported/mod_image.png-a8b293bfc4ef4e59ee0150ac341202ee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://timertest/images/powers/power.png"
-dest_files=["res://.godot/imported/power.png-4cf2231e0c144247a465e159121e0442.ctex"]
+source_file="res://TimerPlus/mod_image.png"
+dest_files=["res://.godot/imported/mod_image.png-a8b293bfc4ef4e59ee0150ac341202ee.ctex"]
 
 [params]
 

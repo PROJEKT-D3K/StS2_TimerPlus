@@ -39,15 +39,15 @@
         <PackageReference Include="Alchyr.Sts2.ModAnalyzers" Version="*" />
         <!-- Generates a .pck file when building if only using simple assets. May not work on all setups. Uncomment to test. -->
         <!-- <PackageReference Include="BSchneppe.StS2.PckPacker" Version="0.1.1" PrivateAssets="All" /> -->
-        <AdditionalFiles Include="timertest/localization/**/*.json"/> <!-- Used by analyzer -->
+        <AdditionalFiles Include="TimerPlus/localization/**/*.json"/> <!-- Used by analyzer -->
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="timertest/**" />
+        <Compile Remove="TimerPlus/**" />
         <Compile Remove="materials/**" />
         <Compile Remove="shaders/**" />
         <Compile Remove="images/**" />
-        <EmbeddedResource Remove="timertest/**" />
+        <EmbeddedResource Remove="TimerPlus/**" />
         <Compile Remove="tests/**" />
         <EmbeddedResource Remove="tests/**" />
         <EmbeddedResource Remove="materials/**" />
@@ -58,15 +58,15 @@
     <ItemGroup>
         <None Condition="Exists('Directory.Build.props')" Include="Directory.Build.props"/>
         <None Include=".gitignore" />
-        <None Include="timertest.json" />
+        <None Include="TimerPlus.json" />
         <None Include="project.godot"/>
-        <None Include="timertest/**" />
+        <None Include="TimerPlus/**" />
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="timertest\images\card_portraits\big\" />
-      <Folder Include="timertest\images\powers\big\" />
-      <Folder Include="timertest\images\relics\big\" />
+      <Folder Include="TimerPlus\images\card_portraits\big\" />
+      <Folder Include="TimerPlus\images\powers\big\" />
+      <Folder Include="TimerPlus\images\relics\big\" />
     </ItemGroup>
     
     <Target Name="CheckDependencyPaths" >

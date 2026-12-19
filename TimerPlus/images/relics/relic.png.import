@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdt38opdmwugh"
-path="res://.godot/imported/relic_outline.png-04d3e257388d59d4c9b3b670cbf0fdb0.ctex"
+uid="uid://c7gl5b48bf4f5"
+path="res://.godot/imported/relic.png-dbfe246ef1d9632aa787619c35c9216a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://timertest/images/relics/relic_outline.png"
-dest_files=["res://.godot/imported/relic_outline.png-04d3e257388d59d4c9b3b670cbf0fdb0.ctex"]
+source_file="res://TimerPlus/images/relics/relic.png"
+dest_files=["res://.godot/imported/relic.png-dbfe246ef1d9632aa787619c35c9216a.ctex"]
 
 [params]
 

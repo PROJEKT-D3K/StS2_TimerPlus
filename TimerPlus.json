@@ -1,5 +1,5 @@
 {
-    "id":  "timertest",
+    "id":  "TimerPlus",
     "name":  "Floor Timer",
     "author":  "PROJEKT.D3K",
     "description":  "Shows current-floor and run timers in a floating overlay or the native top bar, and records per-floor timing with run history statistics and hover details.",

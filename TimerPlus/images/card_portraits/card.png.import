@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckydderleg45a"
-path="res://.godot/imported/card.png-ba80ccf2384ff6c9a8c678aecffd5902.ctex"
+path="res://.godot/imported/card.png-4092b30cb5854134b7ae6b9b1adc3634.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://timertest/images/card_portraits/card.png"
-dest_files=["res://.godot/imported/card.png-ba80ccf2384ff6c9a8c678aecffd5902.ctex"]
+source_file="res://TimerPlus/images/card_portraits/card.png"
+dest_files=["res://.godot/imported/card.png-4092b30cb5854134b7ae6b9b1adc3634.ctex"]
 
 [params]
 
