@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-A Slay the Spire 2 mod (game version `v0.111.1`, requires BaseLib `v3.4.10`).
+A Slay the Spire 2 mod (requires BaseLib `v3.4.10`). It runs on both the `v0.111.1` release branch and the `v0.115` Public Beta branch of the game.
 
 ## Features
 
@@ -146,3 +146,11 @@ dotnet publish TimerPlus.csproj -c Release
 ```
 
 `dotnet publish` exports `TimerPlus.pck` and copies it along with the `.dll` and `.json` into the game's `mods/TimerPlus/`. The test project is excluded from mod packaging (`tests/` is excluded from the csproj and PCK export).
+
+## License
+
+The mod's code and its own assets are released under the [MIT License](LICENSE), Copyright © 2026 PROJEKT.D3K.
+
+- See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): the project scaffold comes from Alchyr's [ModTemplate-StS2](https://github.com/Alchyr/ModTemplate-StS2) (MIT), and those files keep their original license and copyright notice.
+- Game screenshots in this documentation contain content from Slay the Spire 2, which is copyrighted by Mega Crit and is not covered by the MIT License above.
+- This mod is unofficial and is not affiliated with, endorsed by, or supported by Mega Crit. When distributing this mod, follow Mega Crit's [Content Policy](https://www.megacrit.com/content-policy), which does not allow monetizing mods in any way beyond accepting donations.

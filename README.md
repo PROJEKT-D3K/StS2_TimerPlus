@@ -2,7 +2,7 @@
 
 [中文](README.md) | [English](README_EN.md)
 
-Slay the Spire 2 模组（游戏版本 `v0.111.1`，依赖 BaseLib `v3.4.10`）。
+Slay the Spire 2 模组（依赖 BaseLib `v3.4.10`），在游戏的 `v0.111.1` 正式版分支与 `v0.115` Public Beta 分支上均可运行。
 
 ## 功能
 
@@ -146,3 +146,11 @@ dotnet publish TimerPlus.csproj -c Release
 ```
 
 `dotnet publish` 会导出 `TimerPlus.pck` 并连同 `.dll`、`.json` 复制到游戏 `mods/TimerPlus/`。测试工程不参与模组打包（`tests/` 已从 csproj 与 PCK 导出中排除）。
+
+## 许可
+
+本模组的代码与自有资源以 [MIT License](LICENSE) 开源，Copyright © 2026 PROJEKT.D3K。
+
+- 第三方声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)：工程脚手架来自 Alchyr 的 [ModTemplate-StS2](https://github.com/Alchyr/ModTemplate-StS2)（MIT），相关文件保留原许可与版权声明。
+- 文档中的游戏截图包含《Slay the Spire 2》的游戏内容，版权归 Mega Crit 所有，不在上述 MIT 许可范围内。
+- 本模组为非官方作品，与 Mega Crit 无关联，也未获其认可或支持。分发本模组时须遵守 Mega Crit 的 [Content Policy](https://www.megacrit.com/content-policy)，该政策不允许对模组进行捐赠以外的任何商业化。
