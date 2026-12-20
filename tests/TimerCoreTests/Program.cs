@@ -527,6 +527,157 @@ Test("HUD resize scales uniformly and anchors the opposite edge or corner", () =
     True(threw, "non-positive logical width is rejected");
 });
 
+Test("History timeline groups floors into acts and detects partial records", () =>
+{
+    RunTimingRecord record = new()
+    {
+        StartTime = 1_230,
+        TotalMicros = 160_000_000,
+        Floors = new List<FloorRecord>
+        {
+            new() { FloorOrdinal = 1, Category = FloorCategory.Normal, DurationMicros = 10_000_000 },
+            new() { FloorOrdinal = 2, Category = FloorCategory.Elite, DurationMicros = 20_000_000 },
+            new() { FloorOrdinal = 2, Category = FloorCategory.Boss, DurationMicros = 999_000_000 },
+            new() { FloorOrdinal = 3, Category = FloorCategory.Normal, DurationMicros = 30_000_000 },
+            new() { FloorOrdinal = 4, Category = FloorCategory.None, DurationMicros = 5_000_000 },
+            new() { FloorOrdinal = 5, Category = FloorCategory.Normal, DurationMicros = 15_000_000 },
+            new() { FloorOrdinal = 0, Category = FloorCategory.Normal, DurationMicros = 7_000_000 },
+            new() { FloorOrdinal = 6, Category = (FloorCategory)77, DurationMicros = 8_000_000 },
+            new() { FloorOrdinal = 6, Category = FloorCategory.Boss, DurationMicros = -1 },
+            new() { FloorOrdinal = 7, Category = FloorCategory.Boss, DurationMicros = 40_000_000 },
+            new() { FloorOrdinal = 8, Category = FloorCategory.Normal, DurationMicros = 25_000_000 },
+        },
+    };
+
+    HistoryTimeline timeline = HistoryTimeline.Build(record, new[] { 3, 4 });
+    Equal(7, timeline.DeclaredFloorCount, "declared native floor count");
+    Equal(7, timeline.RecordedFloorCount, "valid unique recorded floors");
+    True(timeline.IsPartial, "missing floor six marks the record partial");
+    Equal(145_000_000L, timeline.TotalRecordedMicros, "recorded floor sum");
+    True(timeline.HasUnattributedTotalGap, "15s gap from reported total is exposed");
+    Equal(3, timeline.Acts.Count, "two acts plus overflow bucket");
+
+    HistoryActTimeline first = timeline.Acts[0];
+    Equal(0, first.ActIndex, "first act index");
+    True(first.HasDeclaredRange, "first act has native range");
+    Equal(1, first.StartOrdinal, "first act start");
+    Equal(3, first.EndOrdinal, "first act end");
+    Equal(3, first.RecordedFloorCount, "first act recorded count");
+    True(first.IsComplete, "first act complete");
+    Equal(60_000_000L, first.TotalRecordedMicros, "first act recorded total");
+    Equal(20_000_000L, first.Points[1].DurationMicros, "first valid duplicate wins");
+
+    HistoryActTimeline second = timeline.Acts[1];
+    Equal(1, second.ActIndex, "second act index");
+    Equal(4, second.StartOrdinal, "second act start");
+    Equal(7, second.EndOrdinal, "second act end");
+    Equal(4, second.DeclaredFloorCount, "second act declared count");
+    Equal(3, second.RecordedFloorCount, "second act recorded count");
+    True(second.IsPartial, "second act partial");
+    True(!second.IsComplete, "partial act is not complete");
+    Equal(60_000_000L, second.TotalRecordedMicros, "second act recorded total");
+
+    HistoryActTimeline overflow = timeline.Acts[2];
+    Equal(-1, overflow.ActIndex, "overflow bucket index");
+    True(!overflow.HasDeclaredRange, "overflow bucket has no native range");
+    True(!overflow.IsPartial, "overflow bucket is not declared partial");
+    Equal(1, overflow.RecordedFloorCount, "overflow floor count");
+    Equal(25_000_000L, overflow.TotalRecordedMicros, "overflow floor total");
+
+    Equal(7, timeline.CumulativePoints.Count, "cumulative point count");
+    Equal(10_000_000L, timeline.CumulativePoints[0].CumulativeMicros, "first cumulative");
+    Equal(65_000_000L, timeline.CumulativePoints[3].CumulativeMicros, "cumulative with non-combat floor");
+    Equal(145_000_000L, timeline.CumulativePoints[^1].CumulativeMicros, "last cumulative");
+    Equal(8, timeline.CumulativePoints[^1].FloorOrdinal, "last cumulative ordinal");
+});
+
+Test("History timeline filter recomputes average over visible floors", () =>
+{
+    RunTimingRecord record = new()
+    {
+        TotalMicros = 60_000_000,
+        Floors = new List<FloorRecord>
+        {
+            new() { FloorOrdinal = 4, Category = FloorCategory.None, DurationMicros = 5_000_000 },
+            new() { FloorOrdinal = 5, Category = FloorCategory.Normal, DurationMicros = 15_000_000 },
+            new() { FloorOrdinal = 7, Category = FloorCategory.Boss, DurationMicros = 40_000_000 },
+        },
+    };
+
+    HistoryActTimeline act = HistoryTimeline.Build(record, new[] { 3, 4 }).Acts[1];
+    HistoryFloorSeries all = act.Filter(FloorCategoryFilter.All);
+    Equal(3, all.Count, "all filter count");
+    Equal(60_000_000L, all.TotalMicros, "all filter total");
+    Near(20_000_000f, (float)all.AverageMicros, "all filter average");
+
+    HistoryFloorSeries visible = act.Filter(FloorCategoryFilter.Normal | FloorCategoryFilter.Boss);
+    Equal(2, visible.Count, "filtered count");
+    Equal(55_000_000L, visible.TotalMicros, "filtered total");
+    Near(27_500_000f, (float)visible.AverageMicros, "average recomputed after filter");
+    Equal(5, visible.Points[0].FloorOrdinal, "filtered order preserved");
+
+    HistoryFloorSeries nonCombat = act.Filter(FloorCategoryFilter.Other);
+    Equal(1, nonCombat.Count, "non-combat filter count");
+    Near(5_000_000f, (float)nonCombat.AverageMicros, "non-combat average");
+    HistoryFloorSeries eliteOnly = act.Filter(FloorCategoryFilter.Elite);
+    Equal(0, eliteOnly.Count, "empty filter count");
+    Near(0f, (float)eliteOnly.AverageMicros, "empty filter average");
+    True(FloorCategoryFilter.Normal.Includes(FloorCategory.Normal), "normal filter includes normal");
+    True(!FloorCategoryFilter.Normal.Includes(FloorCategory.Elite), "normal filter excludes elite");
+    True(FloorCategoryFilter.Other.Includes(FloorCategory.None), "other filter includes non-combat");
+});
+
+Test("History timeline handles missing act counts, empty records, and gap threshold", () =>
+{
+    RunTimingRecord record = new()
+    {
+        TotalMicros = 35_000_000,
+        Floors = new List<FloorRecord>
+        {
+            new() { FloorOrdinal = 1, Category = FloorCategory.Normal, DurationMicros = 10_000_000 },
+            new() { FloorOrdinal = 2, Category = FloorCategory.Elite, DurationMicros = 20_000_000 },
+        },
+    };
+
+    HistoryTimeline fallback = HistoryTimeline.Build(record, Array.Empty<int>());
+    Equal(1, fallback.Acts.Count, "fallback single act");
+    HistoryActTimeline only = fallback.Acts[0];
+    True(!only.HasDeclaredRange, "fallback has no declared range");
+    Equal(0, only.DeclaredFloorCount, "fallback declared count");
+    Equal(2, only.RecordedFloorCount, "fallback point count");
+    True(only.IsComplete, "fallback act is complete");
+    True(!only.IsPartial, "fallback act not partial");
+    True(!fallback.IsPartial, "fallback timeline not partial");
+    Equal(0, fallback.DeclaredFloorCount, "no declared floor total");
+    Equal(30_000_000L, fallback.TotalRecordedMicros, "fallback recorded total");
+    True(!fallback.HasUnattributedTotalGap, "five second gap is below the note threshold");
+    Equal(35_000_000L, fallback.ReportedTotalMicros, "reported total preserved");
+
+    HistoryTimeline withGap = HistoryTimeline.Build(
+        new RunTimingRecord
+        {
+            TotalMicros = 36_000_000,
+            Floors = record.Floors,
+        },
+        Array.Empty<int>());
+    True(withGap.HasUnattributedTotalGap, "six second gap is reported");
+
+    HistoryTimeline empty = HistoryTimeline.Build(null, new[] { 3 });
+    True(!empty.HasRecordedFloors, "null record has no floors");
+    True(ReferenceEquals(HistoryTimeline.Empty, empty), "null record returns shared empty timeline");
+    HistoryTimeline noFloors = HistoryTimeline.Build(new RunTimingRecord { TotalMicros = 50_000_000 }, new[] { 0, 0 });
+    True(!noFloors.HasRecordedFloors, "record without floors has no points");
+    Equal(0, noFloors.Acts.Count, "all-zero act counts create no acts");
+    Equal(0, noFloors.CumulativePoints.Count, "no cumulative points without floors");
+});
+
+Test("History timeline saturating addition does not overflow", () =>
+{
+    Equal(long.MaxValue, HistoryTimeline.SaturatingAdd(long.MaxValue - 5, 10), "saturates at max");
+    Equal(10_000_000L, HistoryTimeline.SaturatingAdd(0, 10_000_000), "ordinary addition");
+    Equal(5L, HistoryTimeline.SaturatingAdd(5, -3), "negative addition ignored");
+});
+
 static void TryDeleteDirectory(string directory)
 {
     for (int attempt = 0; attempt < 5; attempt++)

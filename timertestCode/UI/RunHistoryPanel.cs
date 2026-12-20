@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Runs.History;
 using timertest.Config;
 using timertest.timertestCode.Timing;
 
@@ -48,7 +49,7 @@ public static class RunHistoryPanel
                 return;
             }
 
-            Control panel = BuildPanel(record, showNormal, showElite, showBoss, TimerConfig.HistoryShowHundredths);
+            Control panel = BuildPanel(container, history, record, showNormal, showElite, showBoss, TimerConfig.HistoryShowHundredths);
             RemoveExisting(container);
             container.AddChild(panel);
             int targetIndex = Math.Min(1, container.GetChildCount() - 1);
@@ -73,6 +74,8 @@ public static class RunHistoryPanel
     }
 
     private static Control BuildPanel(
+        Control container,
+        RunHistory history,
         RunTimingRecord? record,
         bool showNormal,
         bool showElite,
@@ -124,44 +127,56 @@ public static class RunHistoryPanel
                 22,
                 DimColor,
                 bold: false));
-            return margin;
+        }
+        else
+        {
+            GridContainer grid = new()
+            {
+                Columns = 5,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            grid.AddThemeConstantOverride("h_separation", 18);
+            grid.AddThemeConstantOverride("v_separation", 4);
+            root.AddChild(grid);
+
+            AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnCategory, "Floor Type"), HorizontalAlignment.Left);
+            AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnMax, "Longest"), HorizontalAlignment.Right);
+            AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnMin, "Shortest"), HorizontalAlignment.Right);
+            AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnAverage, "Average"), HorizontalAlignment.Right);
+            AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnSamples, "Floors"), HorizontalAlignment.Right);
+
+            AddStatRow(
+                grid,
+                showNormal,
+                TimerLoc.Get(TimerLoc.Keys.CategoryNormal, "Normal Combat"),
+                normalStats,
+                showHundredths);
+            AddStatRow(
+                grid,
+                showElite,
+                TimerLoc.Get(TimerLoc.Keys.CategoryElite, "Elite"),
+                eliteStats,
+                showHundredths);
+            AddStatRow(
+                grid,
+                showBoss,
+                TimerLoc.Get(TimerLoc.Keys.CategoryBoss, "Boss"),
+                bossStats,
+                showHundredths);
         }
 
-        GridContainer grid = new()
+        List<int> actFloorCounts = new();
+        if (history.MapPointHistory != null)
         {
-            Columns = 5,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        grid.AddThemeConstantOverride("h_separation", 18);
-        grid.AddThemeConstantOverride("v_separation", 4);
-        root.AddChild(grid);
+            foreach (List<MapPointHistoryEntry>? actEntries in history.MapPointHistory)
+            {
+                actFloorCounts.Add(actEntries?.Count ?? 0);
+            }
+        }
 
-        AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnCategory, "Floor Type"), HorizontalAlignment.Left);
-        AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnMax, "Longest"), HorizontalAlignment.Right);
-        AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnMin, "Shortest"), HorizontalAlignment.Right);
-        AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnAverage, "Average"), HorizontalAlignment.Right);
-        AddHeaderCell(grid, TimerLoc.Get(TimerLoc.Keys.ColumnSamples, "Floors"), HorizontalAlignment.Right);
-
-        AddStatRow(
-            grid,
-            showNormal,
-            TimerLoc.Get(TimerLoc.Keys.CategoryNormal, "Normal Combat"),
-            normalStats,
-            showHundredths);
-        AddStatRow(
-            grid,
-            showElite,
-            TimerLoc.Get(TimerLoc.Keys.CategoryElite, "Elite"),
-            eliteStats,
-            showHundredths);
-        AddStatRow(
-            grid,
-            showBoss,
-            TimerLoc.Get(TimerLoc.Keys.CategoryBoss, "Boss"),
-            bossStats,
-            showHundredths);
-
+        HistoryTimeline timeline = HistoryTimeline.Build(record, actFloorCounts);
+        RunHistoryCharts.Add(root, container, history, timeline, showHundredths);
         return margin;
     }
 

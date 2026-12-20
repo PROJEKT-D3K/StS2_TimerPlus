@@ -2,7 +2,7 @@
     "id":  "TimerPlus",
     "name":  "Floor Timer",
     "author":  "PROJEKT.D3K",
-    "description":  "Shows current-floor and run timers in a floating overlay or the native top bar, records per-floor timing with run history statistics and hover details, and runs locally in multiplayer without affecting unmodded players.",
+    "description":  "Shows current-floor and run timers in a floating overlay or the native top bar, records per-floor timing with run history statistics, per-act timing charts and hover details, and runs locally in multiplayer without affecting unmodded players.",
     "version":  "v0.2.0",
     "min_game_version":  "0.111.1",
     "has_pck":  true,

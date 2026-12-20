@@ -33,6 +33,7 @@ public readonly record struct TimerViewState(
 public sealed class TimerService
 {
     public const string SaveDataId = "timertest.floor_timer.v1";
+    private const string LegacyModId = "timertest";
     private const long MicrosPerSecond = 1_000_000L;
 
     private static readonly Func<RunManager, RunState?> StateGetter =
@@ -251,7 +252,7 @@ public sealed class TimerService
                 return;
             }
 
-            string? directory = ResolveHistoryDirectory();
+            string? directory = ResolveHistoryDirectory(MainFile.ModId);
             if (directory == null)
             {
                 MainFile.Logger.Warn("Could not resolve the profile directory; floor timing history was not saved for this run.");
@@ -273,19 +274,38 @@ public sealed class TimerService
     {
         try
         {
-            string? directory = ResolveHistoryDirectory();
+            string? directory = ResolveHistoryDirectory(MainFile.ModId);
             if (directory == null)
             {
                 return null;
             }
 
             HistoryLoadResult result = RunTimingHistoryStore.Load(directory, startTime);
+            if (result.Status == HistoryLoadStatus.Loaded)
+            {
+                return result.Record;
+            }
             if (result.Status == HistoryLoadStatus.Invalid)
             {
                 MainFile.Logger.Warn($"Ignoring invalid floor timing record {startTime}: {result.Error}");
             }
 
-            return result.Status == HistoryLoadStatus.Loaded ? result.Record : null;
+            // Records created before the mod id was renamed to TimerPlus live under the
+            // old sidecar directory. Read them as a fallback without moving or rewriting files.
+            string? legacyDirectory = ResolveHistoryDirectory(LegacyModId);
+            if (legacyDirectory == null
+                || string.Equals(legacyDirectory, directory, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            HistoryLoadResult legacyResult = RunTimingHistoryStore.Load(legacyDirectory, startTime);
+            if (legacyResult.Status == HistoryLoadStatus.Invalid && result.Status != HistoryLoadStatus.Invalid)
+            {
+                MainFile.Logger.Warn($"Ignoring invalid legacy floor timing record {startTime}: {legacyResult.Error}");
+            }
+
+            return legacyResult.Status == HistoryLoadStatus.Loaded ? legacyResult.Record : null;
         }
         catch (Exception ex)
         {
@@ -483,7 +503,7 @@ public sealed class TimerService
         return FloorClassifier.Classify(entry.Rooms[0].RoomType);
     }
 
-    private static string? ResolveHistoryDirectory()
+    private static string? ResolveHistoryDirectory(string modId)
     {
         SaveManager saveManager = SaveManager.Instance;
         if (!saveManager.IsProfileInitialized)
@@ -498,7 +518,7 @@ public sealed class TimerService
             return null;
         }
 
-        return Path.Combine(globalProfileBase, MainFile.ModId, "history");
+        return Path.Combine(globalProfileBase, modId, "history");
     }
 
     private void LogErrorOnce(string key, string message, Exception ex)

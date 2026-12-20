@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\..\timertestCode\Timing\FloorCategory.cs" Link="Timing\FloorCategory.cs" />
     <Compile Include="..\..\timertestCode\Timing\FloorStats.cs" Link="Timing\FloorStats.cs" />
+    <Compile Include="..\..\timertestCode\Timing\HistoryTimeline.cs" Link="Timing\HistoryTimeline.cs" />
     <Compile Include="..\..\timertestCode\Timing\FloorTimingIndex.cs" Link="Timing\FloorTimingIndex.cs" />
     <Compile Include="..\..\timertestCode\Timing\DurationFormatter.cs" Link="Timing\DurationFormatter.cs" />
     <Compile Include="..\..\timertestCode\Timing\MultiplayerCompatibility.cs" Link="Timing\MultiplayerCompatibility.cs" />
